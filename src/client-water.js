@@ -55,9 +55,53 @@ async function load(key,param){const s=state[key];if(s.busy)return;s.busy=true;r
   if(key==='kw'){$('kw-plant').replaceChildren(...data.plants.map(p=>opt(p.code,p.name)));$('kw-plant').value=data.plant.code;}
   if(key==='bs'){const old=$('bs-point').value;$('bs-district').replaceChildren(...Object.entries(data.districts).map(([c,n])=>opt(c,n)));$('bs-district').value=data.district;$('bs-point').replaceChildren(...data.rows.map(p=>opt(p.id,p.station+' · 동코드 '+p.dong)));if(data.rows.some(p=>p.id===old))$('bs-point').value=old;}
   }catch(e){s.error=({KEY_MISSING:'서버 인증키 확인 필요',API_RESPONSE_ERROR:'기관 응답 오류 · 승인 상태와 호출 한도 확인',UPSTREAM_UNAVAILABLE:'기관 연결 지연 · 잠시 후 다시 조회',NO_DATA:'조회 자료 없음'})[e.message]||'조회 실패 · 잠시 후 다시 시도';}finally{s.busy=false;render();}}
+
+// Station coordinates are used locally; the device location is not sent to the station data server.
+let locationRequest = 0;
+function stationDistance(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180, dLat = (lat2-lat1)*rad, dLon = (lon2-lon1)*rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+async function locateAirStation() {
+  const request = ++locationRequest, status = $('air-location-status'), button = $('locate-air');
+  if (!navigator.geolocation) { status.textContent='이 브라우저에서는 위치를 확인할 수 없습니다. 측정소를 직접 선택해 주세요.'; return; }
+  button.disabled=true; status.textContent='현재 위치를 확인 중입니다…';
+  try {
+    const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:15000,maximumAge:0}));
+    if (request!==locationRequest) return;
+    if (!state.air.data || state.air.busy) throw new Error('AIR_UNAVAILABLE');
+    status.textContent='가까운 부산 측정소를 찾는 중입니다…';
+    const response=await fetch('https://raw.githubusercontent.com/jeongsooooo-creator/travel-information/airkorea-data/airkorea.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error('STATIONS_UNAVAILABLE');
+    const coords=await response.json();
+    if (request!==locationRequest) return;
+    if (!Array.isArray(coords)) throw new Error('STATIONS_UNAVAILABLE');
+    const available=new Set(state.air.data.stations.map(s=>s.station));
+    const counts=new Map();
+    for (const s of coords) counts.set(s.name,(counts.get(s.name)||0)+1);
+    const candidates=coords.filter(s=>available.has(s.name)&&counts.get(s.name)===1&&Number.isFinite(s.lat)&&Number.isFinite(s.lng))
+      .map(s=>({name:s.name,distance:stationDistance(position.coords.latitude,position.coords.longitude,s.lat,s.lng)}))
+      .sort((a,b)=>a.distance-b.distance);
+    const nearest=candidates[0];
+    if (!nearest || nearest.distance>25) { status.textContent='25km 이내 부산 측정소를 찾지 못했습니다. 측정소를 직접 선택해 주세요.'; return; }
+    if (state.air.busy) throw new Error('AIR_UNAVAILABLE');
+    if (state.air.data.station!==nearest.name) await load('air',{station:nearest.name});
+    if (request!==locationRequest) return;
+    if (state.air.error || state.air.data?.station!==nearest.name) throw new Error('AIR_UNAVAILABLE');
+    status.textContent='현재 위치에서 가까운 '+nearest.name+' 측정소 · 약 '+nearest.distance.toFixed(1)+'km';
+  } catch (error) {
+    if (request!==locationRequest) return;
+    status.textContent=error?.code===1?'위치 접근이 차단됐습니다. 위치 권한을 허용하거나 측정소를 직접 선택해 주세요.':
+      error?.code===3?'위치 확인 시간이 초과됐습니다. 다시 시도하거나 측정소를 직접 선택해 주세요.':
+      error?.message==='STATIONS_UNAVAILABLE'?'측정소 위치를 불러오지 못했습니다. 직접 선택해 주세요.':
+      '위치 또는 측정소를 확인하지 못했습니다. 다시 시도하거나 직접 선택해 주세요.';
+  } finally { if(request===locationRequest) button.disabled=false; }
+}
+
 function all(){return Promise.all([load('air',state.air.data?{station:$('station').value}:null),load('kw',state.kw.data?{plant:$('kw-plant').value}:null),load('bs',state.bs.data?{district:$('bs-district').value}:null)]);}
 $('today').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'}).format(new Date())+' · KST';
-$('series').onchange=()=>{periodOptions();render();};$('period').onchange=render;$('station').onchange=()=>load('air',{station:$('station').value});$('kw-plant').onchange=()=>load('kw',{plant:$('kw-plant').value});$('bs-district').onchange=()=>load('bs',{district:$('bs-district').value});$('bs-point').onchange=render;$('refresh').onclick=all;
+$('series').onchange=()=>{periodOptions();render();};$('period').onchange=render;$('station').onchange=()=>{++locationRequest;$('locate-air').disabled=false;$('air-location-status').textContent='직접 선택한 측정소입니다.';load('air',{station:$('station').value});};$('locate-air').onclick=locateAirStation;$('kw-plant').onchange=()=>load('kw',{plant:$('kw-plant').value});$('bs-district').onchange=()=>load('bs',{district:$('bs-district').value});$('bs-point').onchange=render;$('refresh').onclick=all;
 $('download').onclick=()=>{const {key,m,rows}=selected(),d=state[key].data;const data=[['관측일시(KST)','조회시각(UTC)','기관','측정지점','동코드','항목','값','단위','상태'],...rows.map(r=>[r.time,d.receivedAt,m.agency,r.station,r.dong||'',m.label,r.value??'',m.unit,r.status])];const csv=data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='환경한눈에_실측_'+key+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
-periodOptions();render();all();setInterval(()=>{if(!document.hidden)all();},600000);
+periodOptions();render();all().then(()=>{if(locationRequest===0)locateAirStation();});setInterval(()=>{if(!document.hidden)all();},600000);
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});

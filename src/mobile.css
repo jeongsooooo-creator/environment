@@ -4,3 +4,5 @@ body{font-size:14px;line-height:1.6}aside{display:block;padding:15px 16px 12px}.
 }
 @media(max-width:360px){h1{font-size:25px}main{padding-left:11px;padding-right:11px}.card{padding:16px}.chart-tools{grid-template-columns:minmax(0,1fr) 91px;gap:6px}.chart-tools select{font-size:13px}.air-selection .btn{font-size:12px;padding:9px}.badge{padding:3px 8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.air-selection{grid-template-columns:minmax(0,1fr) auto auto;max-width:720px}@media(max-width:600px){.air-selection{grid-template-columns:repeat(2,minmax(0,1fr))}.air-selection .field{grid-column:1 / -1}.air-selection .btn{width:100%}}
