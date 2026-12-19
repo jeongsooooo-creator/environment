@@ -103,6 +103,27 @@ async function locateAirStation() {
   } finally { if(request===locationRequest) button.disabled=false; }
 }
 
+
+const inspectionState={data:null,manual:false,request:0};
+const inspectionRegions=[['서울특별시','서울'],['부산광역시','부산'],['대구광역시','대구'],['인천광역시','인천'],['광주광역시','광주'],['대전광역시','대전'],['울산광역시','울산'],['세종특별자치시','세종'],['경기도','경기'],['강원특별자치도','강원'],['충청북도','충북'],['충청남도','충남'],['전북특별자치도','전북'],['전라남도','전남'],['경상북도','경북'],['경상남도','경남'],['제주특별자치도','제주']];
+const regionAliases={'강원도':'강원특별자치도','전라북도':'전북특별자치도','서울':'서울특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','광주':'광주광역시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시','경기':'경기도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도','Busan':'부산광역시','Seoul':'서울특별시','Incheon':'인천광역시','Daegu':'대구광역시','Daejeon':'대전광역시','Ulsan':'울산광역시','Gwangju':'광주광역시','Sejong':'세종특별자치시','Gyeonggi-do':'경기도','Gangwon-do':'강원특별자치도','Jeju-do':'제주특별자치도'};
+function inspectionNormalize(value){const v=String(value||'').trim();const aliases=Object.entries(regionAliases).find(([alias])=>v===alias||v.startsWith(alias+' '));return aliases?.[1]||inspectionRegions.find(([full,short])=>v===full||v.startsWith(full+' ')||v.startsWith(short+' '))?.[0]||'';}
+function inspectionFormat(v,unit){return v===null||v===undefined||String(v).trim()===''||v==='-'?'자료 없음':String(v)+(unit?' '+unit:'');}
+function renderInspection(){
+ const region=$('inspection-region').value,select=$('inspection-station'),result=$('inspection-result');
+ if(!inspectionState.data){select.disabled=true;result.textContent='검사자료가 아직 준비되지 않았거나 연결할 수 없습니다.';return;}
+ const records=inspectionState.data.records.filter(r=>inspectionNormalize(r.operator)===region);
+ if(!region){select.replaceChildren(opt('','시도를 선택하세요'));select.disabled=true;result.textContent='시도를 선택해 주세요.';return;}
+ const old=select.value;select.replaceChildren(...records.map((r,i)=>opt(String(i),r.name+' · '+r.operator)));select.disabled=!records.length;
+ if(!records.length){select.replaceChildren(opt('','검사자료 없음'));result.textContent='이 지역의 검사자료가 없습니다. 정수장이 없다는 뜻은 아닙니다.';return;}
+ if(old!==''&&Number(old)<records.length)select.value=old;else select.value='0';
+ const r=records[Number(select.value)];result.replaceChildren();
+ for(const [tag,text] of [['strong',r.name+' 정수장 · '+r.operator],['div','채수일 '+(r.sampleDate||r.inspectionMonth||'미제공')+' · 정기 검사자료'],['div','탁도 '+inspectionFormat(r.turbidity,'NTU')+' · pH '+inspectionFormat(r.ph,'')+' · 잔류염소 '+inspectionFormat(r.chlorine,'mg/L')],['div','자료 수집 '+stamp(inspectionState.data.collectedAt)+' (한국 시각)']]){const el=document.createElement(tag);el.textContent=text;result.append(el);}
+}
+async function loadInspection(){try{const r=await fetch('https://raw.githubusercontent.com/jeongsooooo-creator/environment/water-quality-data/water-quality.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json();if(!Array.isArray(d.records)||!Number.isFinite(Date.parse(d.collectedAt)))throw Error();inspectionState.data=d;renderInspection();}catch{inspectionState.data=null;renderInspection();}}
+$('inspection-region').append(...inspectionRegions.map(([name])=>opt(name,name)));
+$('inspection-region').onchange=()=>{inspectionState.manual=true;++inspectionState.request;$('inspection-location').textContent='직접 선택한 시도 · 수도사업자 기준';$('inspection-station').value='';renderInspection();};
+$('inspection-station').onchange=renderInspection;loadInspection();
 function all(){return Promise.all([load('air',state.air.data?{station:$('station').value}:null),load('kw',state.kw.data?{plant:$('kw-plant').value}:null),load('bs',state.bs.data?{district:$('bs-district').value}:null)]);}
 $('today').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'}).format(new Date())+' · KST';
 $('series').onchange=()=>{periodOptions();render();};$('period').onchange=render;$('station').onchange=()=>{++locationRequest;$('locate-air').disabled=false;$('air-location-status').textContent='직접 선택한 측정소입니다.';load('air',{station:$('station').value});};$('locate-air').onclick=locateAirStation;$('kw-plant').onchange=()=>load('kw',{plant:$('kw-plant').value});$('bs-district').onchange=()=>load('bs',{district:$('bs-district').value});$('bs-point').onchange=render;$('refresh').onclick=all;
