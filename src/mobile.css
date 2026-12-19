@@ -10,3 +10,29 @@ body{font-size:14px;line-height:1.6}aside{display:block;padding:15px 16px 12px}.
 .pollutant-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.pollutant-item{background:#f6f8f3;border:1px solid #e5ebe2;border-radius:9px;padding:15px;min-width:0}.pollutant-item strong{font-size:14px}.pollutant-item strong span,.pollutant-item p{font-size:12px;color:#677b78}.pollutant-value{font-size:25px;font-weight:700}.pollutant-value small{font-size:12px;font-weight:400}.pollutant-item p{line-height:1.5}@media(max-width:600px){.pollutant-grid{grid-template-columns:1fr;gap:8px}.pollutant-item{padding:12px}.pollutant-value{font-size:22px}}
 
 .refresh-summary{display:grid;gap:3px;margin-top:12px;padding:10px 12px;border-radius:8px;background:#f1f6f2;color:#4c655d;font-size:12px;line-height:1.6}.refresh-summary strong{color:#163333;font-size:13px}.refresh-summary span{overflow-wrap:anywhere}
+
+/* Dashboard visual refinement */
+:root{--ink:#173a37;--muted:#526e68;--green:#087c6c;--line:#d6e6e0;--paper:#f0f6f4}
+body{background:linear-gradient(145deg,#edf6f3 0%,#f7faf9 48%,#edf4f7 100%);color:var(--ink)}
+.shell{grid-template-columns:225px minmax(0,1fr)}
+aside{background:linear-gradient(170deg,#103f39 0%,#133d40 58%,#102f36 100%);box-shadow:5px 0 22px rgba(11,56,49,.09)}
+.brand{color:#fff}nav a{border:1px solid transparent;transition:background .2s,color .2s}nav a:hover{background:rgba(255,255,255,.09);color:#fff}nav a:first-child{background:rgba(181,230,205,.15);border-color:rgba(202,240,222,.16)}
+main{max-width:1460px}h1{color:#123d37;line-height:1.18}h2{color:#173d38}.top{color:#526e68;border-color:#d8e7e0}.eyebrow{color:#078373;letter-spacing:1.7px}
+.heading{padding:25px 27px;border:1px solid #d5eae1;border-radius:18px;background:linear-gradient(112deg,#e0f4e9 0%,#eff8f3 52%,#e2f2f6 100%);box-shadow:0 8px 28px rgba(34,91,75,.055)}
+.heading .sub{color:#476b60}.heading>.badge{background:#fff;color:#246c5d;border:1px solid #c8e4d8}
+.panel,.card{border-color:#dce9e4;border-radius:16px;box-shadow:0 8px 24px rgba(27,78,65,.055)}
+.card{position:relative;border-top-width:4px}.card:nth-child(1){border-top-color:#29a891}.card:nth-child(2){border-top-color:#4d9fb6}.card:nth-child(3){border-top-color:#82ad72}
+.card .value{color:#103f37}.metric{margin-top:20px}.details{border-color:#e5efeb}.source,.small{color:#526e68}
+.notice{background:#eaf5e8;border-color:#d0e6cf;border-radius:13px}.notice p{color:#4c6b54}
+.badge{background:#e8f4ed;color:#286c55;font-weight:700}.badge.demo{background:#fff2db;color:#8b5a12}
+.btn{border-color:#c9ded5;border-radius:10px;background:#fff;color:#185e50;box-shadow:0 2px 5px rgba(15,75,59,.04);transition:background .18s,border-color .18s,transform .18s}
+.btn:hover:not(:disabled){background:#eef8f3;border-color:#8bc7ad}.btn:active:not(:disabled){transform:translateY(1px)}.btn:disabled{opacity:.65}
+#refresh{background:#087c6c;color:#fff;border-color:#087c6c}#refresh:hover:not(:disabled){background:#06695c}
+select{background-color:#f8fbf9;color:#163d36;border:1px solid #c8dcd3;border-radius:9px;min-height:42px}
+.field label{font-size:13px;color:#365d52}.selector-caption,.small,.source{line-height:1.6}.refresh-summary{background:#edf7f1;border:1px solid #dcefe2;color:#47685c}
+section[aria-labelledby="air-alert-title"]{border-left:4px solid #daa45a;background:linear-gradient(110deg,#fffdf7,#fff)}
+section[aria-labelledby="air-alert-title"] .badge{background:#fff1dc;color:#80531b}
+.pollutant-item{background:linear-gradient(160deg,#f1faf5,#f6faf9);border-color:#deeee5}.pollutant-value{color:#0a6657}
+.chart{background:linear-gradient(180deg,#f7fbf8,#fff);border-radius:12px}.status-item{border-color:#e8f0eb}.table-wrap{border:1px solid #e1eee7;border-radius:10px}th{background:#eef7f1;color:#45695c}.step{background:#e8f4eb;border:1px solid #d7eadc;border-radius:12px}.guide-note{border-radius:12px;border-color:#dceae4}
+@media(max-width:1100px) and (min-width:761px){.shell{grid-template-columns:180px minmax(0,1fr)}}
+@media(max-width:760px){.shell{display:block}.heading{padding:20px;margin:18px 0;border-radius:15px}.heading h1{font-size:27px}.heading .sub{font-size:14px}.panel,.card{border-radius:14px}.notice{padding:15px}.cards{gap:10px}.card{padding:18px}.selector-panel{padding:16px!important}.air-selection{max-width:none}.btn{min-height:44px}.small,.source,.selector-caption{font-size:13px!important}.top{font-size:12px}.field label{font-size:13px}.refresh-summary{font-size:12px}.chart{min-height:215px}.pollutant-item p{font-size:13px}}
