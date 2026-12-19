@@ -1,8 +1,6 @@
 name: Refresh water-quality inspection data
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 21 * * *'
 permissions:
   contents: write
 concurrency:
