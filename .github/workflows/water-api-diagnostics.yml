@@ -29,7 +29,7 @@ jobs:
           base = "https://apis.data.go.kr/B500001/waternow/twdClwr/wdr/clwrList"
           # A sample search is a connection test; it does not define coverage.
           params = {"serviceKey": key, "pageNo": "1", "numOfRows": "10",
-                    "_type": "json", "wtwkBsnm": "서울특별시", "nm": "강북"}
+                    "_type": "json"}
           try:
               with urlopen(base + "?" + urlencode(params), timeout=25) as response:
                   payload = json.load(response)
@@ -54,8 +54,11 @@ jobs:
               raise SystemExit("Unexpected response structure.")
           print("API authentication succeeded.")
           print("Returned records:", len(items))
+          print("Total records:", body.get("totalCount", "unknown"))
           if items and isinstance(items[0], dict):
               print("Record field names:", ", ".join(sorted(str(k) for k in items[0])))
+              for record in items[:3]:
+                  print("Public sample:", json.dumps({k: record.get(k) for k in ("nm", "lc", "wtwkBsnm", "inspctMonth", "collDt", "ph", "tu", "rc")}, ensure_ascii=False))
           else:
               print("No sample records. The sample region/station may not be covered.")
           PY
