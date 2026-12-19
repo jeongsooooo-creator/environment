@@ -6,3 +6,5 @@ body{font-size:14px;line-height:1.6}aside{display:block;padding:15px 16px 12px}.
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .air-selection{grid-template-columns:minmax(0,1fr) auto auto;max-width:720px}@media(max-width:600px){.air-selection{grid-template-columns:repeat(2,minmax(0,1fr))}.air-selection .field{grid-column:1 / -1}.air-selection .btn{width:100%}}
+
+.pollutant-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.pollutant-item{background:#f6f8f3;border:1px solid #e5ebe2;border-radius:9px;padding:15px;min-width:0}.pollutant-item strong{font-size:14px}.pollutant-item strong span,.pollutant-item p{font-size:12px;color:#677b78}.pollutant-value{font-size:25px;font-weight:700}.pollutant-value small{font-size:12px;font-weight:400}.pollutant-item p{line-height:1.5}@media(max-width:600px){.pollutant-grid{grid-template-columns:1fr;gap:8px}.pollutant-item{padding:12px}.pollutant-value{font-size:22px}}

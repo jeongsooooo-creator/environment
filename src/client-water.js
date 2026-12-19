@@ -25,6 +25,8 @@ function render(){const count=Object.values(state).filter(s=>s.data).length,load
     const badge=document.querySelectorAll('.state')[['air','kw','bs'].indexOf(k)];badge.textContent=s.error?(d?'이전 수신 자료':'조회 오류'):s.busy?'조회 중':row?(k==='kw'?'일간 실측':k==='bs'?row.status||'현재 조회값':row.pm25===null?row.flag||'미수신':'실측'):'자료 없음';
     $(k+'-status').textContent=s.error?'조회 오류':d?'연결 완료':'조회 중';$(k+'-status-desc').textContent=d?(k==='air'?'부산 '+d.stations.length+'개 측정소':k==='kw'?d.plant.name+' · 최근 30일 조회':d.districtName+' · '+d.rows.length+'개 조회 항목'):s.error||'공식 API 조회 중';
   }
+  $('air-details-caption').textContent=air ? (state.air.error?'갱신 실패 · 이전 수신 자료 · ':'')+air.station+' 측정소 · '+air.time+' (한국 시각)' : '측정소 정보를 불러오지 못했습니다.';
+  $('pollutant-details').innerHTML=[['초미세먼지','PM₂.₅',air?.pm25,'㎍/㎥','호흡기 깊숙이 들어갈 수 있는 작은 입자'],['미세먼지','PM₁₀',air?.pm10,'㎍/㎥','공기 중에 떠 있는 먼지 입자'],['오존','O₃',air?.ozone,'ppm','햇빛과 대기오염물질의 반응으로 생성되는 기체']].map(([label,symbol,value,unit,description])=>'<div class="pollutant-item"><strong>'+label+' <span>'+symbol+'</span></strong><div class="pollutant-value">'+show(value)+' <small>'+unit+'</small></div><p>'+description+'</p></div>').join('');
   $('extra-air').textContent=air?'PM₁₀ '+show(air.pm10)+' ㎍/㎥ · 오존 '+show(air.ozone)+' ppm':'관측값 미수신';
   $('extra-kw').textContent=kw?'pH '+show(kw.ph)+' · 잔류염소 '+show(kw.chlorine)+' mg/L':'최근 30일 내 수질 자료 없음';
   $('extra-bs').textContent=bs?'탁도 '+show(bs.turbidity)+' NTU · 잔류염소 '+show(bs.chlorine)+' mg/L':'검사지점 데이터 없음';
