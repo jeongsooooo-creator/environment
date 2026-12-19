@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, unquote
@@ -15,13 +16,18 @@ latest = {}
 seen_first = set()
 while page <= 200:
     params = {"serviceKey": key, "pageNo": page, "numOfRows": 100, "_type": "json"}
-    try:
-        with urlopen(base + "?" + urlencode(params), timeout=30) as response:
-            payload = json.load(response)
-    except HTTPError as error:
-        raise SystemExit("Water API HTTP error " + str(error.code)) from None
-    except (URLError, OSError, TimeoutError, ValueError):
-        raise SystemExit("Water API connection or JSON error.") from None
+    for attempt in range(3):
+        try:
+            with urlopen(base + "?" + urlencode(params), timeout=30) as response:
+                payload = json.load(response)
+            break
+        except HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise SystemExit("Water API HTTP error " + str(error.code) + " on page " + str(page)) from None
+        except (URLError, OSError, TimeoutError, ValueError) as error:
+            if attempt == 2:
+                raise SystemExit("Water API connection or JSON error on page " + str(page) + " (" + type(error).__name__ + ").") from None
+        time.sleep((2, 6)[attempt])
     root = payload.get("response", {})
     code = str(root.get("header", {}).get("resultCode", ""))
     if code not in ("0", "00"):
@@ -63,6 +69,7 @@ while page <= 200:
         if identity not in latest or (date or month) > (latest[identity]["sampleDate"] or latest[identity]["inspectionMonth"]):
             latest[identity] = entry
     received += len(items)
+    print('Received page', page, '·', received, 'of', total, flush=True)
     if received >= total:
         break
     page += 1
