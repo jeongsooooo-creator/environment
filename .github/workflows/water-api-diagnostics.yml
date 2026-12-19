@@ -1,0 +1,61 @@
+name: Check water-quality API access
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check water-quality API
+        env:
+          WATER_QUALITY_SERVICE_KEY: ${{ secrets.WATER_QUALITY_SERVICE_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.parse import unquote, urlencode
+          from urllib.request import urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("WATER_QUALITY_SERVICE_KEY", "").strip()
+          if not key:
+              raise SystemExit("Missing GitHub Actions secret WATER_QUALITY_SERVICE_KEY.")
+          key = unquote(key)
+          base = "https://apis.data.go.kr/B500001/waternow/twdClwr/wdr/clwrList"
+          # A sample search is a connection test; it does not define coverage.
+          params = {"serviceKey": key, "pageNo": "1", "numOfRows": "10",
+                    "_type": "json", "wtwkBsnm": "서울특별시", "nm": "강북"}
+          try:
+              with urlopen(base + "?" + urlencode(params), timeout=25) as response:
+                  payload = json.load(response)
+          except HTTPError as error:
+              raise SystemExit("API HTTP error: " + str(error.code)) from None
+          except (URLError, OSError, TimeoutError, ValueError):
+              raise SystemExit("Could not connect or decode JSON; check API availability.") from None
+          root = payload.get("response", {}) if isinstance(payload, dict) else {}
+          header = root.get("header", {}) if isinstance(root, dict) else {}
+          code = str(header.get("resultCode", "missing"))
+          if code not in ("00", "0"):
+              # Only print a numeric result code, never request URLs or key material.
+              safe = code if code.isdigit() and len(code) <= 4 else "unknown"
+              raise SystemExit("API returned error code " + safe)
+          body = root.get("body", {})
+          items = body.get("items", {}) if isinstance(body, dict) else {}
+          if isinstance(items, dict):
+              items = items.get("item", [])
+          if isinstance(items, dict):
+              items = [items]
+          if not isinstance(items, list):
+              raise SystemExit("Unexpected response structure.")
+          print("API authentication succeeded.")
+          print("Returned records:", len(items))
+          if items and isinstance(items[0], dict):
+              print("Record field names:", ", ".join(sorted(str(k) for k in items[0])))
+          else:
+              print("No sample records. The sample region/station may not be covered.")
+          PY
