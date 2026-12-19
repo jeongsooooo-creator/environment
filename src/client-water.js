@@ -31,7 +31,9 @@ function render(){const count=Object.values(state).filter(s=>s.data).length,load
   $('extra-kw').textContent=kw?'pH '+show(kw.ph)+' · 잔류염소 '+show(kw.chlorine)+' mg/L':'최근 30일 내 수질 자료 없음';
   $('extra-bs').textContent=bs?'탁도 '+show(bs.turbidity)+' NTU · 잔류염소 '+show(bs.chlorine)+' mg/L':'검사지점 데이터 없음';
   $('station').disabled=state.air.busy;$('kw-plant').disabled=state.kw.busy;$('bs-district').disabled=state.bs.busy;$('bs-point').disabled=state.bs.busy;
-  $('refresh').disabled=loading;$('refresh').textContent=loading?'조회 중…':'전체 새로고침';
+  $('refresh').disabled=loading;$('refresh').textContent=loading?'업데이트 중…':'🔄 지금 업데이트';
+  const updateTime=s=>s.updatedAt?stamp(s.updatedAt)+(s.error?' (갱신 실패)':''):(s.error?'조회 실패':'—');
+  $('refresh-times').textContent='마지막 성공 조회 · 대기질 '+updateTime(state.air)+' · 정수장 수질 '+updateTime(state.kw)+' · 부산 수돗물 '+updateTime(state.bs)+' (한국 시각)';
   $('poll-status').textContent='페이지가 열려 있으면 10분마다 조회 · '+count+'/3 기관 수신';
   const {key,m,rows}=selected(),d=state[key].data;
   $('graph-title').textContent=key==='bs'?'검사지점별 현재 pH':'시간에 따른 변화';
@@ -56,7 +58,7 @@ async function load(key,param){const s=state[key];if(s.busy)return;s.busy=true;r
   if(key==='air'){$('station').replaceChildren(...data.stations.map(r=>opt(r.station,r.station+(r.pm25===null?' · 미수신':''))));$('station').value=data.station;}
   if(key==='kw'){$('kw-plant').replaceChildren(...data.plants.map(p=>opt(p.code,p.name)));$('kw-plant').value=data.plant.code;}
   if(key==='bs'){const old=$('bs-point').value;$('bs-district').replaceChildren(...Object.entries(data.districts).map(([c,n])=>opt(c,n)));$('bs-district').value=data.district;$('bs-point').replaceChildren(...data.rows.map(p=>opt(p.id,p.station+' · 동코드 '+p.dong)));if(data.rows.some(p=>p.id===old))$('bs-point').value=old;}
-  }catch(e){s.error=({KEY_MISSING:'서버 인증키 확인 필요',API_RESPONSE_ERROR:'기관 응답 오류 · 승인 상태와 호출 한도 확인',UPSTREAM_UNAVAILABLE:'기관 연결 지연 · 잠시 후 다시 조회',NO_DATA:'조회 자료 없음'})[e.message]||'조회 실패 · 잠시 후 다시 시도';}finally{s.busy=false;render();}}
+  s.updatedAt=new Date();}catch(e){s.error=({KEY_MISSING:'서버 인증키 확인 필요',API_RESPONSE_ERROR:'기관 응답 오류 · 승인 상태와 호출 한도 확인',UPSTREAM_UNAVAILABLE:'기관 연결 지연 · 잠시 후 다시 조회',NO_DATA:'조회 자료 없음'})[e.message]||'조회 실패 · 잠시 후 다시 시도';}finally{s.busy=false;render();}}
 
 // Station coordinates are used locally; the device location is not sent to the station data server.
 let locationRequest = 0;
@@ -105,5 +107,5 @@ function all(){return Promise.all([load('air',state.air.data?{station:$('station
 $('today').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'}).format(new Date())+' · KST';
 $('series').onchange=()=>{periodOptions();render();};$('period').onchange=render;$('station').onchange=()=>{++locationRequest;$('locate-air').disabled=false;$('air-location-status').textContent='직접 선택한 측정소입니다.';load('air',{station:$('station').value});};$('locate-air').onclick=locateAirStation;$('kw-plant').onchange=()=>load('kw',{plant:$('kw-plant').value});$('bs-district').onchange=()=>load('bs',{district:$('bs-district').value});$('bs-point').onchange=render;$('refresh').onclick=all;
 $('download').onclick=()=>{const {key,m,rows}=selected(),d=state[key].data;const data=[['관측일시(KST)','조회시각(UTC)','기관','측정지점','동코드','항목','값','단위','상태'],...rows.map(r=>[r.time,d.receivedAt,m.agency,r.station,r.dong||'',m.label,r.value??'',m.unit,r.status])];const csv=data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='환경한눈에_실측_'+key+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
-periodOptions();render();all().then(()=>{if(locationRequest===0)locateAirStation();});setInterval(()=>{if(!document.hidden)all();},600000);
+periodOptions();render();all().then(()=>{if(locationRequest===0)locateAirStation();});setInterval(()=>{if(!document.hidden)all();},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)all();});
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});
