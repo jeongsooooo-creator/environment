@@ -1,9 +1,6 @@
 name: Refresh water-quality inspection data
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/water-quality-refresh.yml
 permissions:
   contents: write
 concurrency:
