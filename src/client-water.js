@@ -73,6 +73,7 @@ async function locateAirStation() {
   button.disabled=true; status.textContent='현재 위치를 확인 중입니다…';
   try {
     const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:15000,maximumAge:0}));
+    if (!inspectionState.manual) resolveWaterLocation(position.coords.latitude,position.coords.longitude);
     if (request!==locationRequest) return;
     if (!state.air.data || state.air.busy) throw new Error('AIR_UNAVAILABLE');
     status.textContent='가까운 부산 측정소를 찾는 중입니다…';
@@ -121,6 +122,28 @@ function renderInspection(){
  for(const [tag,text] of [['strong',r.name+' 정수장 · '+r.operator],['div','채수일 '+(r.sampleDate||r.inspectionMonth||'미제공')+' · 정기 검사자료'],['div','탁도 '+inspectionFormat(r.turbidity,'NTU')+' · pH '+inspectionFormat(r.ph,'')+' · 잔류염소 '+inspectionFormat(r.chlorine,'mg/L')],['div','자료 수집 '+stamp(inspectionState.data.collectedAt)+' (한국 시각)']]){const el=document.createElement(tag);el.textContent=text;result.append(el);}
 }
 async function loadInspection(){try{const r=await fetch('https://raw.githubusercontent.com/jeongsooooo-creator/environment/water-quality-data/water-quality.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json();if(!Array.isArray(d.records)||!Number.isFinite(Date.parse(d.collectedAt)))throw Error();inspectionState.data=d;renderInspection();}catch{inspectionState.data=null;renderInspection();}}
+async function resolveWaterLocation(lat,lng){
+ const request=++inspectionState.request;
+ $('inspection-location').textContent='현재 위치의 시도를 확인 중입니다…';
+ try {
+  const params=new URLSearchParams({lat:String(lat),lon:String(lng),limit:'1',lang:'ko'});
+  const response=await fetch('https://photon.komoot.io/reverse?'+params,{signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error('geocode');
+  const data=await response.json();
+  if(request!==inspectionState.request||inspectionState.manual)return;
+  const props=data.features?.[0]?.properties||{};
+  if(props.countrycode&&String(props.countrycode).toUpperCase()!=='KR')throw Error('country');
+  const region=[props.state,props.county,props.city,props.name].map(inspectionNormalize).find(Boolean);
+  if(!region)throw Error('region');
+  $('inspection-region').value=region;
+  $('inspection-location').textContent='현재 위치 기준 · '+region+' (수도사업자 기준)';
+  $('inspection-station').value='';
+  renderInspection();
+ }catch{
+  if(request===inspectionState.request&&!inspectionState.manual)
+   $('inspection-location').textContent='시도를 자동으로 확인하지 못했습니다. 직접 선택해 주세요.';
+ }
+}
 $('inspection-region').append(...inspectionRegions.map(([name])=>opt(name,name)));
 $('inspection-region').onchange=()=>{inspectionState.manual=true;++inspectionState.request;$('inspection-location').textContent='직접 선택한 시도 · 수도사업자 기준';$('inspection-station').value='';renderInspection();};
 $('inspection-station').onchange=renderInspection;loadInspection();
