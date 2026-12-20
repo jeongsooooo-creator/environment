@@ -14,8 +14,8 @@ base = "https://apis.data.go.kr/B500001/waternow/twdClwr/wdr/clwrList"
 page, received, total = 1, 0, None
 latest = {}
 seen_first = set()
-while page <= 200:
-    params = {"serviceKey": key, "pageNo": page, "numOfRows": 100, "_type": "json"}
+while page <= 600:
+    params = {"serviceKey": key, "pageNo": page, "numOfRows": 10, "_type": "json"}
     for attempt in range(3):
         try:
             with urlopen(base + "?" + urlencode(params), timeout=30) as response:
