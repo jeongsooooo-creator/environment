@@ -109,3 +109,41 @@ $('series').onchange=()=>{periodOptions();render();};$('period').onchange=render
 $('download').onclick=()=>{const {key,m,rows}=selected(),d=state[key].data;const data=[['관측일시(KST)','조회시각(UTC)','기관','측정지점','동코드','항목','값','단위','상태'],...rows.map(r=>[r.time,d.receivedAt,m.agency,r.station,r.dong||'',m.label,r.value??'',m.unit,r.status])];const csv=data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='환경한눈에_실측_'+key+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 periodOptions();render();all().then(()=>{if(locationRequest===0)locateAirStation();});setInterval(()=>{if(!document.hidden)all();},600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)all();});
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,150);});
+
+
+// 부산시 생활용수 급수구역(2025-12-31). 전역(*)과 일부 지역을 구분한다.
+(function(){
+const rules={};
+function add(d,p,scope,names){for(const n of names){(rules[d]??=[]).push({plant:p,scope,name:n});}}
+const D='덕산정수장(생활)',H='화명정수장',M='명장정수장',B='범어사정수장';
+for(const d of ['중구','동구','서구','영도구','사하구','강서구','사상구']) add(d,D,'전역',['*']);
+add('부산진구',D,'전역',['부전1동','부전2동','전포1동','전포2동','부암3동','당감1동','당감2동','당감4동','가야1동','가야2동','개금1동','개금2동','개금3동','범천1동','범천2동']);
+add('부산진구',D,'일부',['연지동','양정1동','양정2동','부암1동']);
+add('부산진구',H,'전역',['초읍동']);add('부산진구',H,'일부',['연지동','양정1동','양정2동','부암1동']);
+add('남구',D,'전역',['대연6동','문현1동','문현2동','문현3동']);
+add('남구',H,'전역',['대연1동','대연3동','대연4동','대연5동','용호1동','용호2동','용호3동','용호4동','용당동','감만1동','감만2동','우암동','문현4동']);
+add('북구',D,'일부',['구포1동','구포2동','화명1동','화명3동','덕천2동']);
+add('북구',H,'전역',['구포3동','금곡동','화명2동','덕천1동','덕천3동','만덕1동','만덕2동','만덕3동']);add('북구',H,'일부',['구포1동','구포2동','화명1동','화명3동','덕천2동']);
+add('동래구',H,'전역',['온천1동','온천2동','온천3동','사직1동','사직2동','사직3동']);add('동래구',H,'일부',['명륜동']);
+add('동래구',M,'전역',['수민동','복산동','안락1동','안락2동','명장1동','명장2동']);add('동래구',M,'일부',['명륜동']);
+add('해운대구',H,'전역',['우1동','우3동','중1동','중2동','좌1동','좌2동','좌3동','좌4동','송정동']);add('해운대구',H,'일부',['우2동','재송1동']);
+add('해운대구',M,'전역',['반여1동','반여2동','반여3동','반여4동','반송1동','반송2동','재송2동']);add('해운대구',M,'일부',['우2동','재송1동']);
+add('금정구',H,'전역',['부곡1동','부곡2동','부곡3동','장전1동','장전2동','구서1동','구서2동','금성동']);add('금정구',H,'일부',['부곡4동','선두구동','청룡노포동','남산동']);
+add('금정구',M,'전역',['서1동','서2동','서3동','금사회동동']);add('금정구',M,'일부',['부곡4동']);add('금정구',B,'일부',['선두구동','청룡노포동','남산동']);
+add('연제구',H,'전역',['거제1동','거제2동','거제3동','거제4동','연산1동','연산2동','연산3동','연산4동','연산5동','연산6동','연산8동']);add('연제구',H,'일부',['연산9동']);add('연제구',M,'일부',['연산9동']);
+add('수영구',H,'전역',['남천1동','남천2동','망미1동','광안1동','광안2동','광안3동','광안4동','민락동']);add('수영구',H,'일부',['수영동','망미2동']);add('수영구',M,'일부',['수영동','망미2동']);
+add('기장군',H,'전역',['기장읍','일광면']);add('기장군',H,'일부',['장안읍']);add('기장군',M,'전역',['정관읍']);add('기장군',M,'일부',['장안읍','철마면']);add('기장군',B,'일부',['철마면']);
+const district=document.getElementById('supply-district'),dong=document.getElementById('supply-dong'),result=document.getElementById('supply-result');
+Object.keys(rules).sort((a,b)=>a.localeCompare(b,'ko')).forEach(name=>district.add(opt(name,name)));
+function update(){const rows=rules[district.value]||[], wildcard=rows.filter(r=>r.name==='*'), matched=wildcard.length?wildcard:rows.filter(r=>r.name===dong.value);result.replaceChildren();const p=document.createElement('p');
+if(!district.value)p.textContent='구·군을 선택하면 부산시의 급수구역을 확인할 수 있습니다.';
+else if(!matched.length)p.textContent=dong.value?'공개 급수구역에서 일치하는 지역을 찾지 못했습니다. 부산시 원문을 확인해 주세요.':'동·읍·면을 선택해 주세요.';
+else {p.textContent=(dong.value?district.value+' '+dong.value:district.value)+' · '+matched.map(r=>r.plant+(r.scope==='일부'?' (일부)':'')).join(' · ');p.style.fontWeight='700';}
+result.append(p);
+if(matched.length){const note=document.createElement('p');note.className='small';note.textContent=matched.some(r=>r.scope==='일부')?'일부 지역에 해당합니다. 주소별 공급 정수장은 부산시 상수도사업본부에 확인해 주세요.':'부산시 급수구역 안내에 따른 결과입니다.';result.append(note);
+if(matched.length===1){const names={ [D]:'덕산',[H]:'화명',[M]:'명장',[B]:'범어사' };const key=names[matched[0].plant];const options=(state.kw.data?.plants||[]).filter(x=>String(x.name).replace(/\s/g,'').replace(/정수장/g,'').replace(/\(생활\)/g,'')===key);
+if(options.length===1){const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.textContent=matched[0].plant+' 수질 보기';btn.style.marginTop='8px';btn.addEventListener('click',()=>load('kw',{plant:options[0].code}));result.append(btn);}else{const info=document.createElement('p');info.className='small';info.textContent=state.kw.data?'현재 연결된 K-water 수질 목록에서 이 정수장을 확인하지 못했습니다.':'정수장 수질 연결 상태를 확인 중이거나 조회하지 못했습니다.';result.append(info);}}
+}}
+district.addEventListener('change',()=>{const rows=rules[district.value]||[], hasAll=rows.some(r=>r.name==='*'),names=[...new Set(rows.filter(r=>r.name!=='*').map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'ko'));dong.replaceChildren(opt('',hasAll?'구·군 전역':'동·읍·면을 선택하세요'),...names.map(n=>opt(n,n)));dong.disabled=hasAll||!names.length;update();});
+dong.addEventListener('change',update);
+})();
