@@ -1,0 +1,55 @@
+name: Check water facility API
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/water-facility-check.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check facility response
+        env:
+          FACILITY_KEY: ${{ secrets.WATER_FACILITY_SERVICE_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from urllib.parse import urlencode, unquote
+          from urllib.request import urlopen
+          from urllib.error import HTTPError
+          key = unquote(os.environ.get("FACILITY_KEY", "").strip())
+          if not key:
+              sys.exit("Facility API secret missing")
+          params = {"ServiceKey": key, "pageNo": "1", "numOfRows": "10", "viewType": "json", "BSI": "부산광역시"}
+          try:
+              with urlopen("https://apis.data.go.kr/B500001/fcltySvc/getCwpFclty?" + urlencode(params), timeout=30) as response:
+                  raw = response.read()
+              try:
+                  data = json.loads(raw)
+              except ValueError:
+                  sys.exit("API returned a non-JSON response")
+              root = data.get("response", {})
+              header = root.get("header", {})
+              code = str(header.get("resultCode", "unknown"))
+              print("Result code:", code if code.isdigit() else "unknown")
+              if code not in ("0", "00"):
+                  sys.exit("API request unsuccessful")
+              body = root.get("body", {})
+              items = body.get("items", {})
+              if isinstance(items, dict):
+                  items = items.get("item", [])
+              if isinstance(items, dict):
+                  items = [items]
+              print("Total records:", body.get("totalCount", "unknown"))
+              print("Records returned:", len(items) if isinstance(items, list) else "invalid")
+              if isinstance(items, list) and items:
+                  print("Field names:", ", ".join(sorted(items[0].keys())))
+          except HTTPError as error:
+              sys.exit("API HTTP error: " + str(error.code))
+          except Exception as error:
+              sys.exit("API request failed: " + type(error).__name__)
+          PY
