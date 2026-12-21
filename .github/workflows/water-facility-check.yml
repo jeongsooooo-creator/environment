@@ -1,4 +1,4 @@
-name: Check water facility API
+name: Check water supply area API
 on:
   workflow_dispatch:
   push:
@@ -24,9 +24,9 @@ jobs:
           key = unquote(os.environ.get("FACILITY_KEY", "").strip())
           if not key:
               sys.exit("Facility API secret missing")
-          params = {"ServiceKey": key, "pageNo": "1", "numOfRows": "10", "viewType": "json", "BSI": "부산광역시"}
+          params = {"serviceKey": key, "pageNo": "1", "numOfRows": "10", "_type": "json", "sigunCd": "26"}
           try:
-              with urlopen("https://apis.data.go.kr/B500001/fcltySvc/getCwpFclty?" + urlencode(params), timeout=30) as response:
+              with urlopen("https://apis.data.go.kr/B500001/drghtWtwkBaseInfo_1/wtwkBaseListInfo_1?" + urlencode(params), timeout=30) as response:
                   raw = response.read()
               try:
                   data = json.loads(raw)
