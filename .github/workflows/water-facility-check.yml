@@ -48,6 +48,8 @@ jobs:
               print("Records returned:", len(items) if isinstance(items, list) else "invalid")
               if isinstance(items, list) and items:
                   print("Field names:", ", ".join(sorted(items[0].keys())))
+                  for row in items:
+                      print("Facility:", json.dumps({k: row.get(k) for k in ("wtwkNm", "fcltyDivNm", "baseAddr", "fltpltNm", "wspAreaNm", "useYn")}, ensure_ascii=False))
           except HTTPError as error:
               sys.exit("API HTTP error: " + str(error.code))
           except Exception as error:
