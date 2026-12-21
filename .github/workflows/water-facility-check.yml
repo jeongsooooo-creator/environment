@@ -24,7 +24,7 @@ jobs:
           key = unquote(os.environ.get("FACILITY_KEY", "").strip())
           if not key:
               sys.exit("Facility API secret missing")
-          params = {"serviceKey": key, "pageNo": "1", "numOfRows": "10", "_type": "json", "sigunCd": "26"}
+          params = {"serviceKey": key, "pageNo": "1", "numOfRows": "10", "_type": "json", "sigunCd": "26440"}
           try:
               with urlopen("https://apis.data.go.kr/B500001/drghtWtwkBaseInfo_1/wtwkBaseListInfo_1?" + urlencode(params), timeout=30) as response:
                   raw = response.read()
